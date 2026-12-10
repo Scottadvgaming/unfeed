@@ -32,9 +32,14 @@ sign up.) The Postgres database itself holds only metadata (users, videos,
 comments…), so it should stay inside its included 1 GB for a long time;
 extra Postgres storage is $0.30/GB/month.
 
-Supporter note: the $5/month Supporter tier in this build is **simulated** —
-activating it doesn't charge anyone, and the UI says so. Real billing via
-Stripe is a later step; nothing here takes real payments.
+Supporter note: the $5/month Supporter tier is **disabled by default** in
+this build (`SUPPORTER_ENABLED=false`) — nobody can activate it, everyone
+is on the free 3 GB/month cap, and no Supporter badge is shown. It stays
+off until real Stripe billing is wired. To re-enable: set
+`SUPPORTER_ENABLED=true` in the environment (Render dashboard → Environment
+for the web service, or `.env` locally) and redeploy — but only do that
+once Stripe is actually connected; until then activation would still be
+simulated and charge nobody. See "What still needs doing" below.
 
 ## Run it locally
 
@@ -148,8 +153,11 @@ fine if you skip this.
 - The first account you create is the admin: it sees **Reports** in the
   account menu and can review/resolve/dismiss reports and delete reported
   content.
-- Supporter is simulated in this build (no real charges). Wiring real $5/mo
-  billing means adding Stripe — see "What still needs doing" below.
+- Supporter is disabled by default (`SUPPORTER_ENABLED=false`). To re-enable
+  it once Stripe is wired, set `SUPPORTER_ENABLED=true` in the web service's
+  environment variables on Render and redeploy — see "What still needs doing"
+  below. Do not turn it on before Stripe is connected: activation is still
+  simulated and charges nobody until then.
 - Render's local disk is ephemeral: never use `STORAGE_DRIVER=local` in
   production — videos would vanish on redeploy. R2 is the durable store.
 - Backups: Render Postgres Starter includes daily backups. R2 has no
@@ -179,10 +187,13 @@ each account counts as at most one view per video.
 
 ## What still needs doing (not in this repo)
 
-- **Real payments (Stripe):** Supporter activation is simulated. To charge
-  $5/month for real you need a Stripe account, a Stripe product/price, and
-  a checkout webhook that flips `is_supporter` on — the schema already has
-  the fields (`is_supporter`, `supporter_until`, `supporter_cancelled`).
+- **Real payments (Stripe):** Supporter activation is disabled by default
+  (`SUPPORTER_ENABLED=false`) and, even when enabled, simulated — it charges
+  nobody. To charge $5/month for real you need a Stripe account, a Stripe
+  product/price, and a checkout webhook that flips `is_supporter` on — the
+  schema already has the fields (`is_supporter`, `supporter_until`,
+  `supporter_cancelled`). Only set `SUPPORTER_ENABLED=true` once that
+  webhook is in place.
 - **Accounts/credentials:** your own GitHub, Render, Cloudflare, and
   domain-registrar accounts (nothing here creates them or spends money).
 - **Email (optional):** there is no password-reset email yet. If you want

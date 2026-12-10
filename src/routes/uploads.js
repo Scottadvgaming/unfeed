@@ -26,6 +26,7 @@ const { authMiddleware } = require('../auth');
 const storage = require('../storage');
 const upload = require('../upload');
 const { getUsageAndCap, recordUsage: recordUsageShared } = require('./supporter');
+const { SUPPORTER_ENABLED } = require('../utils');
 
 const router = express.Router();
 
@@ -66,7 +67,10 @@ function nextMonthResetDate() {
 }
 
 function isEffectiveSupporter(userRow) {
+  // Gated on the Supporter kill-switch (src/utils.js): false for everyone
+  // while the tier is disabled.
   return (
+    SUPPORTER_ENABLED &&
     userRow &&
     userRow.is_supporter === 1 &&
     userRow.supporter_until != null &&

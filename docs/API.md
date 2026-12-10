@@ -479,7 +479,17 @@ Monthly caps: free **3 GiB/month**, Supporter **10 GiB/month** (see 4.9).
 
 ### 4.9 Supporter — `src/routes/supporter.js`
 
-- `GET /api/supporter/status` (auth) → `{ isSupporter, supporterUntil,
+**Disabled by default.** The Supporter tier is behind the `SUPPORTER_ENABLED`
+flag (`src/utils.js`, env `SUPPORTER_ENABLED`; default `false`) until real
+Stripe billing is wired. While disabled, `effectiveSupporter()` returns
+false for everyone (so no badge is ever emitted and the monthly cap is the
+free 3 GiB for all accounts), `GET /status` reports `supporterEnabled: false`,
+and the three POST endpoints below return `403 supporter_disabled`. The
+frontend hides the Supporter menu entry and panel while the flag is off.
+To re-enable: set `SUPPORTER_ENABLED=true` and redeploy — only once the
+Stripe product/price + checkout webhook (flipping `is_supporter`) exist.
+
+- `GET /api/supporter/status` (auth) → `{ supporterEnabled, isSupporter, supporterUntil,
   supporterCancelled, monthlyCapBytes, bytesUsedThisMonth, month,
   perVideoCapBytes, paymentsConnected: false }`.
   `monthlyCapBytes` = 10 GiB if effectively Supporter else 3 GiB.

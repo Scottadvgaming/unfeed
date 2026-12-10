@@ -16,7 +16,7 @@
 const bcrypt = require('bcryptjs');
 const crypto = require('crypto');
 const db = require('./db');
-const { ApiError, asyncHandler, getStorage, SESSION_TTL_MS } = require('./utils');
+const { ApiError, asyncHandler, getStorage, SESSION_TTL_MS, SUPPORTER_ENABLED } = require('./utils');
 
 async function hashPassword(password) {
   return bcrypt.hash(password, 12);
@@ -83,9 +83,13 @@ function clearSessionCookie(res) {
 
 /**
  * Effective supporter: is_supporter = 1 AND supporter_until is set and in
- * the future. Computed on read (API.md Section 3).
+ * the future. Computed on read (API.md Section 3). Returns false for
+ * everyone while the Supporter tier is disabled (SUPPORTER_ENABLED=false
+ * in src/utils.js) — the badge and the 10 GiB cap then never apply, even
+ * to rows that still have is_supporter = 1 stored.
  */
 function effectiveSupporter(row) {
+  if (!SUPPORTER_ENABLED) return false;
   if (!row) return false;
   return row.is_supporter === 1 && row.supporter_until != null && row.supporter_until > Date.now();
 }

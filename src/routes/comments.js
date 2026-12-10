@@ -29,6 +29,7 @@ const {
   pageResponse,
   createNotification,
   getStorage,
+  SUPPORTER_ENABLED,
 } = require('../utils');
 const { createReport, toReportJson } = require('./reports');
 
@@ -74,6 +75,7 @@ function toCommentJson(row, viewer, canModerate) {
         ? getStorage().publicUrl(row.author_avatar_key)
         : null,
       isSupporter:
+        SUPPORTER_ENABLED &&
         row.author_is_supporter === 1 &&
         row.author_supporter_until != null &&
         row.author_supporter_until > Date.now(),

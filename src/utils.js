@@ -20,6 +20,26 @@ const GiB = 1024 ** 3;
 const FREE_MONTHLY_CAP = 3 * GiB;
 const SUPPORTER_MONTHLY_CAP = 10 * GiB;
 const PER_VIDEO_CAP = 5 * GiB;
+
+/**
+ * Supporter tier kill-switch.
+ *
+ * The $5/month Supporter tier is DISABLED by default until real Stripe
+ * billing is wired up. While disabled:
+ *   - nobody can activate Supporter (POST /api/supporter/activate|cancel|resume
+ *     return 403 supporter_disabled),
+ *   - everyone is on the free 3 GiB/month upload cap,
+ *   - no gold heart Supporter badge is shown anywhere (effectiveSupporter()
+ *     in src/auth.js returns false, and every inline isSupporter check is
+ *     gated on this flag).
+ *
+ * The Supporter code is kept intact behind this flag — nothing is deleted.
+ * To re-enable: set SUPPORTER_ENABLED=true in the environment (Render
+ * dashboard → Environment, or .env locally) and redeploy. Real $5/month
+ * billing still needs Stripe (product/price + a checkout webhook that flips
+ * is_supporter on); see README "What still needs doing".
+ */
+const SUPPORTER_ENABLED = process.env.SUPPORTER_ENABLED === 'true';
 const SESSION_TTL_MS = 30 * 24 * 60 * 60 * 1000;
 const MAX_IMAGE_BYTES = 5 * 1024 * 1024;
 
@@ -151,6 +171,7 @@ module.exports = {
   GiB,
   FREE_MONTHLY_CAP,
   SUPPORTER_MONTHLY_CAP,
+  SUPPORTER_ENABLED,
   PER_VIDEO_CAP,
   SESSION_TTL_MS,
   MAX_IMAGE_BYTES,

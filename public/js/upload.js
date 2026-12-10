@@ -141,6 +141,15 @@ function openSupporterPanel() {
   function load() {
     api.get('/supporter/status')
       .then((st) => {
+        // Tier switched off (SUPPORTER_ENABLED=false on the server):
+        // show a plain note, never any activation buttons.
+        if (st.supporterEnabled === false) {
+          body.innerHTML =
+            '<p>Status: <strong>Free</strong></p>' +
+            '<p>The Supporter tier is currently unavailable. It will return once real billing is set up.</p>' +
+            usageMeterHtml(st);
+          return;
+        }
         const active = !!st.isSupporter;
         const until = st.supporterUntil ? fullDate(st.supporterUntil) : null;
         body.innerHTML =

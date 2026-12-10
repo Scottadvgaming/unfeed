@@ -12,7 +12,7 @@
 const express = require('express');
 const db = require('../db');
 const { authMiddleware, miniUser } = require('../auth');
-const { asyncHandler, parsePagination, getStorage } = require('../utils');
+const { asyncHandler, parsePagination, getStorage, SUPPORTER_ENABLED } = require('../utils');
 
 const router = express.Router();
 
@@ -29,6 +29,7 @@ async function toNotificationJson(row) {
             ? getStorage().publicUrl(row.actor_avatar_key)
             : null,
           isSupporter:
+            SUPPORTER_ENABLED &&
             row.actor_is_supporter === 1 &&
             row.actor_supporter_until != null &&
             row.actor_supporter_until > Date.now(),

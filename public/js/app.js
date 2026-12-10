@@ -2,6 +2,21 @@
 
 const App = {
   me: null,
+  supporterEnabled: null, // cached from GET /supporter/status; null = unknown
+
+  /* Whether the Supporter tier is switched on. Cached after the first
+   * fetch; defaults to false (hidden) when the check fails, so the
+   * Supporter panel can never appear while the tier is disabled. */
+  async ensureSupporterEnabled() {
+    if (this.supporterEnabled !== null) return this.supporterEnabled;
+    try {
+      const st = await api.get('/supporter/status', { redirect401: false });
+      this.supporterEnabled = !!st.supporterEnabled;
+    } catch (_) {
+      this.supporterEnabled = false;
+    }
+    return this.supporterEnabled;
+  },
 
   async ensureMe() {
     if (this.me) return this.me;
@@ -135,7 +150,7 @@ function wireAccountMenu() {
   const btn = document.getElementById('avatar-btn');
   const menu = document.getElementById('account-menu');
   const bellPanel = document.getElementById('bell-panel');
-  btn.addEventListener('click', (e) => {
+  btn.addEventListener('click', async (e) => {
     e.stopPropagation();
     bellPanel.hidden = true;
     if (!menu.hidden) { menu.hidden = true; return; }
@@ -145,13 +160,17 @@ function wireAccountMenu() {
         '<li><a href="#/login">Log in</a></li>' +
         '<li><a href="#/signup">Sign up</a></li></ul>';
     } else {
+      // The Supporter entry only exists while the tier is switched on
+      // (SUPPORTER_ENABLED on the server); otherwise it is hidden entirely.
+      const supporterOn = await App.ensureSupporterEnabled();
       menu.innerHTML = '<ul class="menu-list">' +
         '<li><a href="#/you">' + avatarHtml(me, 'sm') + ' ' + esc(me.displayName || me.username) + ' ' + supporterBadge(me) + '</a></li>' +
         '<li><a href="#/profile/' + esc(me.username) + '">View public profile</a></li>' +
-        '<li><button type="button" id="menu-supporter">Supporter' + (isSupporter(me) ? ' — active' : '') + '</button></li>' +
+        (supporterOn ? '<li><button type="button" id="menu-supporter">Supporter' + (isSupporter(me) ? ' — active' : '') + '</button></li>' : '') +
         (me.isAdmin ? '<li><a href="#/admin/reports">Admin: Reports</a></li>' : '') +
         '<li><button type="button" id="menu-logout">Log out</button></li></ul>';
-      menu.querySelector('#menu-supporter').addEventListener('click', () => { menu.hidden = true; openSupporterPanel(); });
+      const supBtn = menu.querySelector('#menu-supporter');
+      if (supBtn) supBtn.addEventListener('click', () => { menu.hidden = true; openSupporterPanel(); });
       menu.querySelector('#menu-logout').addEventListener('click', () => { menu.hidden = true; doLogout(); });
     }
     menu.hidden = false;
@@ -254,6 +273,7 @@ window.App = App;
 document.addEventListener('DOMContentLoaded', async () => {
   wireShell();
   await App.ensureMe();
+  await App.ensureSupporterEnabled();
   await App.refreshUnread();
   route();
 });
