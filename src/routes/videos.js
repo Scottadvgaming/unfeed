@@ -434,7 +434,7 @@ router.post(
     if (!req.file) throw new ApiError(400, 'validation', 'No file uploaded');
     const storage = getStorage();
     const key = `thumbnails/${row.id}/${crypto.randomUUID()}-${sanitizeFilename(req.file.originalname)}`;
-    await storage.putObject(key, Readable.from(req.file.buffer), req.file.mimetype);
+    await storage.putObject(key, Readable.from(req.file.buffer), req.file.mimetype, req.file.buffer.length);
     await db.query('UPDATE videos SET thumbnail_key = $1 WHERE id = $2', [key, row.id]);
     if (row.thumbnail_key) {
       try {

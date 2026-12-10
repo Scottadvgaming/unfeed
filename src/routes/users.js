@@ -139,7 +139,7 @@ async function uploadProfileImage(req, res, kind) {
   const storage = getStorage();
   const prefix = kind === 'avatar' ? 'avatars' : 'banners';
   const key = `${prefix}/${req.user.id}/${crypto.randomUUID()}-${sanitizeFilename(req.file.originalname)}`;
-  await storage.putObject(key, Readable.from(req.file.buffer), req.file.mimetype);
+  await storage.putObject(key, Readable.from(req.file.buffer), req.file.mimetype, req.file.buffer.length);
   const keyColumn = kind === 'avatar' ? 'avatar_key' : 'banner_key';
   const oldKey = req.user[keyColumn];
   await db.query(`UPDATE users SET ${keyColumn} = $1 WHERE id = $2`, [key, req.user.id]);

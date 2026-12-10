@@ -429,7 +429,7 @@ router.post(
       const videoId = crypto.randomUUID();
       const fileKey = `videos/${videoId}/${sanitizeFilename(session.filename)}`;
       try {
-        await storage.putObject(fileKey, stream, session.mime);
+        await storage.putObject(fileKey, stream, session.mime, session.total_size);
       } catch (err) {
         await storage.deleteObject(fileKey).catch(() => {});
         await upload.cleanup(session.id);
@@ -533,7 +533,7 @@ router.post(
     const messageId = crypto.randomUUID();
     const fileKey = `dm/${messageId}/${sanitizeFilename(session.filename)}`;
     try {
-      await storage.putObject(fileKey, dmStream, session.mime);
+      await storage.putObject(fileKey, dmStream, session.mime, session.total_size);
     } catch (err) {
       await storage.deleteObject(fileKey).catch(() => {});
       await upload.cleanup(session.id);

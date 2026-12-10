@@ -70,6 +70,10 @@ function validateKey(key) {
 }
 
 function r2Endpoint() {
+  // R2_ENDPOINT is a test-only override (e.g. a local S3-compatible
+  // stand-in). In production the endpoint is always derived from the
+  // account id.
+  if (process.env.R2_ENDPOINT) return process.env.R2_ENDPOINT;
   return `https://${process.env.R2_ACCOUNT_ID}.r2.cloudflarestorage.com`;
 }
 
@@ -120,13 +124,25 @@ function requireS3() {
 /**
  * Store a readable stream under `key`. Streams through — the whole file is
  * never buffered in memory.
+ *
+ * `contentLength` is the exact byte length of the stream. It is REQUIRED
+ * for the R2 driver: the AWS SDK signs a streamed upload with chunked
+ * encoding and derives the `x-amz-decoded-content-length` header from it,
+ * so omitting it makes the SDK send the literal value "undefined" and R2
+ * rejects the request ("Invalid value \"undefined\" for header
+ * \"x-amz-decoded-content-length\""). The local driver ignores it.
  */
-async function putObject(key, readableStream, mime) {
+async function putObject(key, readableStream, mime, contentLength) {
   validateKey(key);
   if (!readableStream || typeof readableStream.pipe !== 'function') {
     throw new Error('putObject requires a readable stream');
   }
   if (resolveDriver() === 'r2') {
+    if (!Number.isFinite(contentLength) || contentLength < 0) {
+      throw new Error(
+        'putObject requires the exact contentLength for the R2 driver',
+      );
+    }
     const { PutObjectCommand } = require('@aws-sdk/client-s3');
     await requireS3().send(
       new PutObjectCommand({
@@ -134,6 +150,7 @@ async function putObject(key, readableStream, mime) {
         Key: key,
         Body: readableStream,
         ContentType: mime || 'application/octet-stream',
+        ContentLength: contentLength,
       }),
     );
     return;
