@@ -1,6 +1,6 @@
 /* unfeed — watch page: player + fullscreen, reactions, share, comments. */
 
-async function renderWatch(videoId) {
+async function renderWatch(videoId, playlistId) {
   const view = document.getElementById('view');
   view.innerHTML = '<p class="mono muted">loading&hellip;</p>';
   let video;
@@ -23,12 +23,14 @@ async function renderWatch(videoId) {
       '</div>' +
       '<h1 class="watch-title">' + esc(video.title) + '</h1>' +
       '<div class="meta-line">' + Number(video.views || 0).toLocaleString() + ' views &middot; ' + esc(timeAgo(video.createdAt)) + ' &middot; ' + esc(fullDate(video.createdAt)) + '</div>' +
+      '<div id="playlist-queue"></div>' +
       '<div class="watch-actions">' +
         '<span class="seg-pill" id="react-pill">' +
           '<button type="button" id="like-btn" aria-pressed="false">&#9650; Like <span id="like-count">' + Number(video.likes || 0) + '</span></button>' +
           '<button type="button" id="dislike-btn" aria-pressed="false">&#9660; <span id="dislike-count">' + Number(video.dislikes || 0) + '</span></button>' +
         '</span>' +
         '<button class="btn" type="button" id="share-btn">Share</button>' +
+        '<button class="btn" type="button" id="save-btn">Save</button>' +
         '<button class="btn" type="button" id="report-video-btn">Report</button>' +
         (isOwner ? '<button class="btn" type="button" id="edit-video-btn">Edit video</button>' : '') +
       '</div>' +
@@ -101,6 +103,7 @@ async function renderWatch(videoId) {
 
   /* --- share panel --- */
   view.querySelector('#share-btn').addEventListener('click', () => openSharePanel(video));
+  view.querySelector('#save-btn').addEventListener('click', () => openSaveToPlaylist(videoId));
   view.querySelector('#report-video-btn').addEventListener('click', () => {
     if (!me) { location.hash = '#/login'; return; }
     openReportDialog('video', videoId);
@@ -111,7 +114,7 @@ async function renderWatch(videoId) {
 
   /* --- owner edit --- */
   if (isOwner) {
-    view.querySelector('#edit-video-btn').addEventListener('click', () => openEditVideoDialog(video, () => renderWatch(videoId)));
+    view.querySelector('#edit-video-btn').addEventListener('click', () => openEditVideoDialog(video, () => renderWatch(videoId, playlistId)));
   }
 
   /* --- comments --- */
@@ -127,6 +130,40 @@ async function renderWatch(videoId) {
       relatedEl.innerHTML = items.length ? items.map(videoCard).join('') : '<div class="empty">No related videos.</div>';
     })
     .catch(() => { relatedEl.innerHTML = '<div class="empty">No related videos.</div>'; });
+
+  /* --- playlist queue ("Play all" / ?list=<playlistId>) ---
+     User-started queue only: shows position + Next, advances on ended. */
+  if (playlistId) {
+    const queueEl = view.querySelector('#playlist-queue');
+    api.get('/playlists/' + encodeURIComponent(playlistId), { redirect401: false })
+      .then((data) => {
+        const playlist = data.playlist;
+        const items = playlist.items || [];
+        const idx = items.findIndex((it) => it.video.id === videoId);
+        if (idx === -1) return;
+        const next = items[idx + 1] || null;
+        const nextHref = next
+          ? '#/watch/' + encodeURIComponent(next.video.id) + '?list=' + encodeURIComponent(playlist.id)
+          : null;
+        queueEl.innerHTML =
+          '<div class="playlist-queue-box">' +
+            '<span class="mono small">Playlist: <a href="#/playlist/' + esc(playlist.id) + '">' + esc(playlist.title) + '</a>' +
+            ' &middot; ' + (idx + 1) + ' of ' + items.length + '</span>' +
+            (next
+              ? '<a class="btn btn-sm" href="' + nextHref + '">Next: ' + esc(next.video.title) + ' &#9654;</a>'
+              : '<span class="mono small muted">last video</span>') +
+          '</div>';
+        if (next) {
+          player.addEventListener('ended', () => { location.hash = nextHref; }, { once: true });
+        }
+        // Arriving via Play all / Next / queue click: try to play. Browsers
+        // may block unmuted autoplay without a prior interaction; the
+        // controls are right there if so.
+        const playPromise = player.play();
+        if (playPromise) playPromise.catch(() => { /* autoplay blocked */ });
+      })
+      .catch(() => { /* playlist gone or private: watch page still works */ });
+  }
 }
 
 async function renderChannelRow(host, author, videoId) {

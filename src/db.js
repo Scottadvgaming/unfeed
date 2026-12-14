@@ -179,6 +179,23 @@ CREATE TABLE IF NOT EXISTS upload_usage (
   bytes_used INTEGER NOT NULL DEFAULT 0,
   UNIQUE (user_id, month)
 );
+CREATE TABLE IF NOT EXISTS playlists (
+  id TEXT PRIMARY KEY,
+  owner_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  title TEXT NOT NULL,
+  description TEXT NOT NULL DEFAULT '',
+  visibility TEXT NOT NULL DEFAULT 'public',
+  created_at INTEGER NOT NULL,
+  updated_at INTEGER NOT NULL
+);
+CREATE TABLE IF NOT EXISTS playlist_items (
+  playlist_id TEXT NOT NULL REFERENCES playlists(id) ON DELETE CASCADE,
+  video_id TEXT NOT NULL REFERENCES videos(id) ON DELETE CASCADE,
+  position INTEGER NOT NULL,
+  added_at INTEGER NOT NULL,
+  added_by TEXT REFERENCES users(id) ON DELETE SET NULL,
+  PRIMARY KEY (playlist_id, video_id)
+);
 CREATE TABLE IF NOT EXISTS search_terms (
   term TEXT PRIMARY KEY,
   count INTEGER NOT NULL DEFAULT 0
@@ -188,6 +205,8 @@ CREATE INDEX IF NOT EXISTS idx_videos_user ON videos(user_id, created_at DESC);
 CREATE INDEX IF NOT EXISTS idx_comments_video ON comments(video_id, created_at DESC);
 CREATE INDEX IF NOT EXISTS idx_notifications_user ON notifications(user_id, created_at DESC);
 CREATE INDEX IF NOT EXISTS idx_messages_conv ON messages(conversation_id, created_at DESC);
+CREATE INDEX IF NOT EXISTS idx_playlists_owner ON playlists(owner_id, updated_at DESC);
+CREATE INDEX IF NOT EXISTS idx_playlist_items_order ON playlist_items(playlist_id, position ASC);
 `;
 
 const SQLITE_PATH = path.resolve(process.cwd(), 'data', 'unfeed.db');

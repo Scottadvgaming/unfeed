@@ -493,3 +493,4 @@ module.exports.listVideos = listVideos;
 module.exports.fetchVideoRow = fetchVideoRow;
 module.exports.notifySubscribersOfUpload = notifySubscribersOfUpload;
 module.exports.shapeVideoRows = shapeVideoRows;
+module.exports.VIDEO_SELECT = VIDEO_SELECT;

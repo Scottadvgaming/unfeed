@@ -7,7 +7,8 @@ autoplay-next, no infinite scroll. Newest first, that's it.
 Features: sign-up / log-in, video uploads (up to 5 GB per video, chunked),
 custom thumbnails, profiles (photo, banner, bio, accent color), comments
 with channel moderators and bans, subscriptions with a subscriptions-only
-feed, notifications, a Social tab (friend requests + direct messages, friends
+feed, playlists (any user can playlist any video; public or private),
+notifications, a Social tab (friend requests + direct messages, friends
 only), reports with an admin dashboard, and a $5/month Supporter tier with
 monthly upload caps (3 GB/month free, 10 GB/month for Supporters).
 

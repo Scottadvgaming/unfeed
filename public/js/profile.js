@@ -36,6 +36,7 @@ async function renderProfile(username) {
     '<div class="profile-actions" id="profile-actions"></div>' +
     '<div class="tabs" role="tablist">' +
       '<button type="button" class="active" data-tab="videos">Videos</button>' +
+      '<button type="button" data-tab="playlists">Playlists</button>' +
       (isOwn ? '<button type="button" data-tab="moderators">Moderators</button>' : '') +
     '</div>' +
     '<div id="profile-tab-host"></div>';
@@ -131,6 +132,8 @@ function wireProfileTabs(view, user, isOwn) {
         if (Array.isArray(page)) return { items: page, nextCursor: null };
         return { items: page.items || page.videos || [], nextCursor: page.nextCursor || null };
       }, videoCard, 'No videos yet.', { listClass: 'feed-grid' });
+    } else if (tab === 'playlists') {
+      renderPlaylistsTab(host, user, isOwn);
     } else if (tab === 'moderators') {
       renderModeratorsTab(host);
     }

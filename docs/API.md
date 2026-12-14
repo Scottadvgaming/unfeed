@@ -554,7 +554,52 @@ direction. Conversations store the pair ordered (`user_a_id < user_b_id`).
 - DM video files go through the chunked upload flow (Section 4.8,
   `purpose: 'dm_video'`), NOT through a direct message endpoint.
 
-### 4.11 Media serving
+### 4.11 Playlists — `src/routes/playlists.js`
+
+Any logged-in user can create playlists containing ANY user's videos.
+Tables: `playlists (id, owner_id, title, description, visibility
+'public'|'private', created_at, updated_at)` and `playlist_items
+(playlist_id, video_id, position, added_at, added_by)`, PK
+`(playlist_id, video_id)`. Title 1–100 chars, description ≤1000, max 200
+playlists/user, max 1000 items/playlist. Soft-deleted videos are filtered
+out of counts, thumbnails and items (and pruned on reorder). Private
+playlists read as 404 to everyone but the owner; all mutations are
+owner-only (403 otherwise). Summary shape: `{ id, title, description,
+visibility, owner (mini user), videoCount, thumbnailUrl, isOwner,
+createdAt, updatedAt }` (videoCount/thumbnail ignore deleted videos).
+
+- `POST /api/playlists` (auth) `{ title, description?, visibility? }`
+  (visibility defaults `public`) → `201 { playlist }`.
+- `GET /api/playlists/mine` (auth) → `{ playlists: [summary] }`, newest
+  updated first. Optional `?videoId=` adds `containsVideo` to each summary
+  (save-picker).
+- `GET /api/playlists/user/:username` (optional auth) → that user's public
+  playlists; the owner also sees their private ones.
+- `GET /api/playlists/:id` (optional auth) → `{ playlist: summary + items }`
+  where items are `[{ position, addedAt, addedBy, video }]` in playlist
+  order, `video` in the Section 2 video shape.
+- `PATCH /api/playlists/:id` (owner) `{ title?, description?, visibility? }`
+  → `{ playlist }`.
+- `DELETE /api/playlists/:id` (owner) → `{ ok: true }` (items cascade;
+  videos are untouched).
+- `POST /api/playlists/:id/items` (owner) `{ video_id }` (or `videoId`) →
+  appends at the end, `201 { ok, videoId, position }`; duplicate →
+  `409 conflict`; unknown/deleted video → 404.
+- `PATCH /api/playlists/:id/items/order` (owner) `{ video_ids: [...] }`
+  (or `videoIds`) → reorders; the list must contain every (non-deleted)
+  item exactly once, else 400.
+- `DELETE /api/playlists/:id/items/:videoId` (owner) → `{ ok: true }`;
+  not in playlist → 404.
+
+Frontend: Save button on the watch page and video cards opens a picker
+(checkbox per own playlist + inline create); profiles get a Playlists tab;
+`#/playlist/:id` is the playlist page (owner controls: edit, visibility
+toggle, delete, remove, up/down reorder); "Play all" opens
+`#/watch/<id>?list=<playlistId>`, which shows the queue position and
+advances to the next video on `ended` (user-started queue only — still no
+algorithmic autoplay-next).
+
+### 4.12 Media serving
 
 - `GET /media/*` — serves local-disk stored files (only when
   `STORAGE_DRIVER=local`). Express static over `STORAGE_LOCAL_DIR`, with the

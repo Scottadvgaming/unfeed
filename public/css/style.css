@@ -397,6 +397,48 @@ p { margin: 0 0 10px; }
 .notif-item .n-meta { font-family: var(--mono); font-size: 11px; color: var(--ink-soft); margin-top: 2px; }
 .notif-empty { padding: 16px; font-family: var(--mono); font-size: 13px; color: var(--ink-soft); }
 
+/* ---------- playlists ---------- */
+.visibility-tag {
+  display: inline-block; padding: 2px 7px; background: var(--paper-3);
+  border: 1.5px solid var(--ink); font-family: var(--mono); font-size: 11px;
+  font-weight: 700; text-transform: uppercase; vertical-align: middle;
+}
+.card-save-btn { float: right; }
+.playlist-pick-row {
+  display: flex; align-items: center; gap: 10px; padding: 10px 12px;
+  background: var(--paper); border: var(--line); margin-bottom: 8px; cursor: pointer;
+}
+.playlist-pick-row:hover { background: var(--lime); }
+.playlist-pick-row .pick-title { flex: 1; min-width: 0; font-weight: 700; overflow-wrap: anywhere; }
+.playlist-item {
+  display: flex; align-items: center; gap: 12px; padding: 10px 12px;
+  background: var(--paper-2); border: var(--line); box-shadow: var(--shadow-sm);
+  margin-bottom: 10px;
+}
+.playlist-item .pl-index { font-size: 14px; font-weight: 700; color: var(--ink-soft); min-width: 22px; text-align: right; }
+.playlist-item .pl-thumb {
+  position: relative; display: block; flex: none; width: 150px; aspect-ratio: 16 / 9;
+  background: var(--moss-deep); overflow: hidden; border: 1.5px solid var(--ink);
+}
+.playlist-item .pl-thumb img { width: 100%; height: 100%; object-fit: cover; }
+.playlist-item .pl-thumb .thumb-fallback {
+  width: 100%; height: 100%; display: flex; align-items: center; justify-content: center;
+  color: var(--lime); font-family: var(--serif); font-style: italic; font-size: 20px;
+}
+.playlist-item .pl-body { flex: 1; min-width: 0; }
+.playlist-item .pl-body .card-title { margin-bottom: 2px; overflow-wrap: anywhere; }
+.playlist-item .pl-controls { display: flex; gap: 6px; flex-wrap: wrap; justify-content: flex-end; }
+.playlist-queue-box {
+  display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap;
+  padding: 10px 12px; margin: 10px 0; background: var(--paper-2);
+  border: var(--line); border-left: 8px solid var(--lime-deep); box-shadow: var(--shadow-sm);
+}
+@media (max-width: 520px) {
+  .playlist-item { flex-wrap: wrap; }
+  .playlist-item .pl-thumb { width: 110px; }
+  .playlist-item .pl-controls { width: 100%; justify-content: flex-start; }
+}
+
 /* ---------- responsive ---------- */
 @media (min-width: 640px) {
   .feed-grid { grid-template-columns: repeat(2, 1fr); }

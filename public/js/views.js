@@ -103,7 +103,8 @@ function videoCard(v) {
       '<h3 class="card-title"><a href="#/watch/' + esc(v.id) + '">' + esc(v.title) + '</a></h3>' +
       '<div class="author-row">' + avatarHtml(v.author, 'sm') +
         '<span>' + authorLink(v.author, true) + '</span></div>' +
-      '<div class="meta-line">' + Number(v.views || 0).toLocaleString() + ' views &middot; ' + esc(timeAgo(v.createdAt)) + '</div>' +
+      '<div class="meta-line">' + Number(v.views || 0).toLocaleString() + ' views &middot; ' + esc(timeAgo(v.createdAt)) +
+        ' <button class="btn btn-sm card-save-btn" type="button" data-save-video="' + esc(v.id) + '">Save</button></div>' +
     '</div></article>';
 }
 
