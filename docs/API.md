@@ -599,7 +599,33 @@ toggle, delete, remove, up/down reorder); "Play all" opens
 advances to the next video on `ended` (user-started queue only — still no
 algorithmic autoplay-next).
 
-### 4.12 Media serving
+### 4.12 DMCA — `src/routes/dmca.js`
+
+Public copyright takedown / counter-notice intake. Table:
+`dmca_requests (id, type 'takedown'|'counter_notice', name, company,
+email, work_description, infringing_urls, good_faith, accuracy, signature,
+status 'new'|'reviewed'|'actioned'|'rejected', created_at,
+reviewed_at)`. Requests are stored and reviewed in the admin panel only;
+no email is sent and no contact address appears in code or the frontend.
+
+- `POST /api/dmca` (public, no account; rate limit 5/hour/IP → 429)
+  `{ type?, name, company?, email, workDescription, infringingUrls,
+  goodFaith: true, accuracy: true, signature }` — `infringingUrls` is one
+  URL per line (1–50). Validates required fields, email format, and both
+  statements → `201 { ok, id }`.
+- `GET /api/dmca/admin?status=` (admin) → `{ requests, counts }`, newest
+  first (max 100).
+- `PATCH /api/dmca/admin/:id` (admin) `{ status }` → `{ request }`.
+- `POST /api/dmca/admin/videos/:videoId/delete` (admin) → `{ ok: true }`;
+  soft-deletes the video, deletes its comments, and purges the video +
+  thumbnail objects from storage (same purge as reports delete-content).
+
+Frontend: `#/dmca` form + repeat-infringer/counter-notice policy text
+(linked from the footer, account menu, and a Copyright button on the
+watch page that prefills the video URL); `#/admin/dmca` admin list with
+status actions and per-URL open/delete-video buttons.
+
+### 4.13 Media serving
 
 - `GET /media/*` — serves local-disk stored files (only when
   `STORAGE_DRIVER=local`). Express static over `STORAGE_LOCAL_DIR`, with the

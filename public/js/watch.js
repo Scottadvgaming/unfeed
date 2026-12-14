@@ -32,6 +32,7 @@ async function renderWatch(videoId, playlistId) {
         '<button class="btn" type="button" id="share-btn">Share</button>' +
         '<button class="btn" type="button" id="save-btn">Save</button>' +
         '<button class="btn" type="button" id="report-video-btn">Report</button>' +
+        '<a class="btn" href="#/dmca?url=' + encodeURIComponent(location.origin + location.pathname + '#/watch/' + videoId) + '">Copyright</a>' +
         (isOwner ? '<button class="btn" type="button" id="edit-video-btn">Edit video</button>' : '') +
       '</div>' +
       '<div class="channel-row" id="channel-row"></div>' +

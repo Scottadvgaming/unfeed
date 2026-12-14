@@ -9,7 +9,9 @@ custom thumbnails, profiles (photo, banner, bio, accent color), comments
 with channel moderators and bans, subscriptions with a subscriptions-only
 feed, playlists (any user can playlist any video; public or private),
 notifications, a Social tab (friend requests + direct messages, friends
-only), reports with an admin dashboard, and a $5/month Supporter tier with
+only), reports with an admin dashboard, a public DMCA takedown /
+counter-notice form (`#/dmca`, no account needed; requests land in the
+admin panel at `#/admin/dmca`), and a $5/month Supporter tier with
 monthly upload caps (3 GB/month free, 10 GB/month for Supporters).
 
 This repo is the standalone, self-hostable version. One Node.js service

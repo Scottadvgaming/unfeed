@@ -39,6 +39,7 @@ app.use('/api', require('./src/routes/reports')); // before comments: both defin
 app.use('/api', require('./src/routes/comments'));
 app.use('/api/subscriptions', require('./src/routes/subscriptions'));
 app.use('/api/playlists', require('./src/routes/playlists'));
+app.use('/api/dmca', require('./src/routes/dmca'));
 app.use('/api/notifications', require('./src/routes/notifications'));
 app.use('/api/supporter', require('./src/routes/supporter'));
 app.use('/api', require('./src/routes/social'));

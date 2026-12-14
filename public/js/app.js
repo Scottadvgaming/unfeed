@@ -158,7 +158,8 @@ function wireAccountMenu() {
     if (!me) {
       menu.innerHTML = '<ul class="menu-list">' +
         '<li><a href="#/login">Log in</a></li>' +
-        '<li><a href="#/signup">Sign up</a></li></ul>';
+        '<li><a href="#/signup">Sign up</a></li>' +
+        '<li><a href="#/dmca">Copyright / DMCA</a></li></ul>';
     } else {
       // The Supporter entry only exists while the tier is switched on
       // (SUPPORTER_ENABLED on the server); otherwise it is hidden entirely.
@@ -168,6 +169,8 @@ function wireAccountMenu() {
         '<li><a href="#/profile/' + esc(me.username) + '">View public profile</a></li>' +
         (supporterOn ? '<li><button type="button" id="menu-supporter">Supporter' + (isSupporter(me) ? ' — active' : '') + '</button></li>' : '') +
         (me.isAdmin ? '<li><a href="#/admin/reports">Admin: Reports</a></li>' : '') +
+        (me.isAdmin ? '<li><a href="#/admin/dmca">Admin: DMCA requests</a></li>' : '') +
+        '<li><a href="#/dmca">Copyright / DMCA</a></li>' +
         '<li><button type="button" id="menu-logout">Log out</button></li></ul>';
       const supBtn = menu.querySelector('#menu-supporter');
       if (supBtn) supBtn.addEventListener('click', () => { menu.hidden = true; openSupporterPanel(); });
@@ -201,6 +204,8 @@ const ROUTES = [
       renderProfile(me.username);
     }, auth: true },
   { re: /^#\/admin\/reports$/, route: 'admin', render: () => renderReports(), auth: true },
+  { re: /^#\/admin\/dmca$/, route: 'admin', render: () => renderDmcaAdmin(), auth: true },
+  { re: /^#\/dmca(?:\?(.*))?$/, route: 'dmca', render: (m) => renderDmca(new URLSearchParams(m[1] || '').get('url')) },
   { re: /^#\/login$/, route: 'login', render: () => renderLogin() },
   { re: /^#\/signup$/, route: 'signup', render: () => renderSignup() },
 ];

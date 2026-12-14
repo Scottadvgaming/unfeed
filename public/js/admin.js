@@ -98,3 +98,115 @@ function wireReportActions(host, reload) {
 }
 
 window.renderReports = renderReports;
+
+/* ---------- admin DMCA requests view ---------- */
+
+function renderDmcaAdmin() {
+  const view = document.getElementById('view');
+  const me = App.me;
+  if (!me || !me.isAdmin) {
+    view.innerHTML = '<div class="error-box">Admin access only.</div>';
+    return;
+  }
+  let status = 'new';
+  view.innerHTML =
+    '<div class="page-head"><h1>DMCA requests</h1><span class="mono">admin</span></div>' +
+    '<div class="tabs" role="tablist" id="dmca-tabs">' +
+      '<button type="button" data-status="new" class="active">New <span id="dmca-count-new"></span></button>' +
+      '<button type="button" data-status="reviewed">Reviewed <span id="dmca-count-reviewed"></span></button>' +
+      '<button type="button" data-status="actioned">Actioned <span id="dmca-count-actioned"></span></button>' +
+      '<button type="button" data-status="rejected">Rejected <span id="dmca-count-rejected"></span></button>' +
+    '</div>' +
+    '<div id="dmca-host"></div>';
+
+  const host = view.querySelector('#dmca-host');
+  const tabs = view.querySelectorAll('#dmca-tabs [data-status]');
+
+  async function load() {
+    tabs.forEach((t) => t.classList.toggle('active', t.dataset.status === status));
+    host.innerHTML = '<p class="mono muted">loading&hellip;</p>';
+    try {
+      const data = await api.get('/dmca/admin?status=' + encodeURIComponent(status));
+      const counts = data.counts || {};
+      ['new', 'reviewed', 'actioned', 'rejected'].forEach((s) => {
+        const el = view.querySelector('#dmca-count-' + s);
+        if (el) el.textContent = counts[s] != null ? '(' + counts[s] + ')' : '';
+      });
+      const requests = data.requests || [];
+      if (!requests.length) {
+        host.innerHTML = '<div class="empty">No ' + esc(status) + ' DMCA requests.</div>';
+        return;
+      }
+      host.innerHTML = requests.map(dmcaRequestHtml).join('');
+      wireDmcaActions(host, load);
+    } catch (err) {
+      host.innerHTML = '<div class="error-box">' + esc(err.message) + '</div>';
+    }
+  }
+
+  tabs.forEach((t) => t.addEventListener('click', () => { status = t.dataset.status; load(); }));
+  load();
+}
+
+/* Extract a video id from a submitted URL (#/watch/<id>), else null. */
+function dmcaVideoIdFromUrl(url) {
+  const m = String(url || '').match(/#\/watch\/([^/?#\s]+)/);
+  return m ? decodeURIComponent(m[1]) : null;
+}
+
+function dmcaRequestHtml(r) {
+  const urls = String(r.infringingUrls || '').split(/\r?\n/).map((u) => u.trim()).filter(Boolean);
+  const urlHtml = urls.map((u) => {
+    const vid = dmcaVideoIdFromUrl(u);
+    return '<div class="dmca-url"><span class="mono small">' + esc(u) + '</span>' +
+      (vid ? ' <a class="btn btn-sm" href="#/watch/' + esc(vid) + '">Open video</a>' +
+             ' <button class="btn btn-sm btn-danger" type="button" data-delete-video="' + esc(vid) + '">Delete video</button>' : '') +
+      '</div>';
+  }).join('');
+  const statusBtn = (s, label) => r.status !== s
+    ? '<button class="btn btn-sm' + (s === 'actioned' ? ' btn-primary' : '') + '" type="button" data-dmca-status="' + s + '">' + label + '</button>'
+    : '';
+  return '<div class="report-card" data-id="' + esc(r.id) + '">' +
+    '<div class="r-head"><span class="status-tag status-' + esc(r.status) + '">' + esc(r.status) + '</span>' +
+    '<span>' + esc(r.type === 'counter_notice' ? 'counter-notice' : 'takedown') + '</span>' +
+    '<span class="muted">' + esc(timeAgo(r.createdAt)) + '</span>' +
+    '</div>' +
+    '<p><strong>' + esc(r.name) + '</strong>' +
+      (r.company ? ' &middot; ' + esc(r.company) : '') +
+      ' &middot; <a href="mailto:' + esc(r.email) + '">' + esc(r.email) + '</a></p>' +
+    '<p><span class="mono small muted">copyrighted work</span><br>' + esc(r.workDescription) + '</p>' +
+    '<p><span class="mono small muted">url(s)</span></p>' + urlHtml +
+    '<p class="muted small">Signed: ' + esc(r.signature) + '</p>' +
+    '<div class="report-actions">' +
+      statusBtn('reviewed', 'Mark reviewed') +
+      statusBtn('actioned', 'Mark actioned') +
+      statusBtn('rejected', 'Reject') +
+      statusBtn('new', 'Reopen') +
+    '</div></div>';
+}
+
+function wireDmcaActions(host, reload) {
+  host.querySelectorAll('[data-dmca-status]').forEach((btn) => {
+    btn.addEventListener('click', async () => {
+      const id = btn.closest('.report-card').dataset.id;
+      try {
+        await api.patch('/dmca/admin/' + encodeURIComponent(id), { status: btn.dataset.dmcaStatus });
+        toast('DMCA request ' + btn.dataset.dmcaStatus + '.', 'success');
+        reload();
+      } catch (err) { showError(err); }
+    });
+  });
+  host.querySelectorAll('[data-delete-video]').forEach((btn) => {
+    btn.addEventListener('click', async () => {
+      if (!window.confirm('Delete this video and its file? This cannot be undone.')) return;
+      try {
+        await api.post('/dmca/admin/videos/' + encodeURIComponent(btn.dataset.deleteVideo) + '/delete', {});
+        toast('Video deleted.', 'success');
+        btn.disabled = true;
+        btn.textContent = 'Deleted';
+      } catch (err) { showError(err); }
+    });
+  });
+}
+
+window.renderDmcaAdmin = renderDmcaAdmin;

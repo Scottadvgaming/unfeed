@@ -196,6 +196,21 @@ CREATE TABLE IF NOT EXISTS playlist_items (
   added_by TEXT REFERENCES users(id) ON DELETE SET NULL,
   PRIMARY KEY (playlist_id, video_id)
 );
+CREATE TABLE IF NOT EXISTS dmca_requests (
+  id TEXT PRIMARY KEY,
+  type TEXT NOT NULL DEFAULT 'takedown',
+  name TEXT NOT NULL,
+  company TEXT NOT NULL DEFAULT '',
+  email TEXT NOT NULL,
+  work_description TEXT NOT NULL,
+  infringing_urls TEXT NOT NULL,
+  good_faith INTEGER NOT NULL DEFAULT 0,
+  accuracy INTEGER NOT NULL DEFAULT 0,
+  signature TEXT NOT NULL,
+  status TEXT NOT NULL DEFAULT 'new',
+  created_at INTEGER NOT NULL,
+  reviewed_at INTEGER
+);
 CREATE TABLE IF NOT EXISTS search_terms (
   term TEXT PRIMARY KEY,
   count INTEGER NOT NULL DEFAULT 0
@@ -207,6 +222,7 @@ CREATE INDEX IF NOT EXISTS idx_notifications_user ON notifications(user_id, crea
 CREATE INDEX IF NOT EXISTS idx_messages_conv ON messages(conversation_id, created_at DESC);
 CREATE INDEX IF NOT EXISTS idx_playlists_owner ON playlists(owner_id, updated_at DESC);
 CREATE INDEX IF NOT EXISTS idx_playlist_items_order ON playlist_items(playlist_id, position ASC);
+CREATE INDEX IF NOT EXISTS idx_dmca_created ON dmca_requests(created_at DESC, id DESC);
 `;
 
 const SQLITE_PATH = path.resolve(process.cwd(), 'data', 'unfeed.db');
